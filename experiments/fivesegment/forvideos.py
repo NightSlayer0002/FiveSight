@@ -3,16 +3,13 @@ import numpy as np
 from pathlib import Path
 
 # --- SETTINGS TO CHANGE ---
-# 1. Put the name of your source video here
-# The 'r' before the string fixes the SyntaxError by treating backslashes as normal characters.
+# Input and output video paths.
 INPUT_VIDEO_FILE = "input_videos/video1.mp4"
 
-# 2. This will be the name of the saved video
 OUTPUT_VIDEO_FILE = "output_brightness_mask.mp4" 
 # --------------------------
 
 
-# This is your original function, unchanged.
 def get_regions(frame):
     h, w, _ = frame.shape
     half_h, half_w = h // 2, w // 2
@@ -23,7 +20,7 @@ def get_regions(frame):
     R3 = (half_h, h, 0, half_w)
     R4 = (half_h, h, half_w, w)
     
-    # Central square (R5)
+    # Central region (R5).
     ch = h // 2
     cw = w // 2
     y1 = h//4
@@ -34,11 +31,8 @@ def get_regions(frame):
     
     return [R1, R2, R3, R4, R5]
 
-# This is your original function, unchanged.
 def is_triggered(region_img, brightness_thresh=100):
     gray = cv2.cvtColor(region_img, cv2.COLOR_BGR2GRAY)
-    # NOTE: The original logic showed the frame when it was NOT triggered (dark).
-    # This keeps that exact logic.
     return np.mean(gray) > brightness_thresh
 
 # --- Main Video Processing Block ---
@@ -49,7 +43,7 @@ if __name__ == "__main__":
     # Check if the input video file exists
     if not input_path.is_file():
         print(f"Error: Input video not found at '{input_path}'")
-        print("Please make sure the video file is in your project folder and the name is correct.")
+        print("Check INPUT_VIDEO_FILE at the top of this script.")
     else:
         # Open the video file for reading
         cap = cv2.VideoCapture(str(input_path))
@@ -65,7 +59,6 @@ if __name__ == "__main__":
         
         print(f"Processing '{input_path.name}'. Press 'q' in the video window to stop early.")
         
-        # This is your original `while` loop, modified for file I/O
         while True:
             ret, frame = cap.read()
             if not ret:
@@ -79,9 +72,7 @@ if __name__ == "__main__":
             for idx, (y1, y2, x1, x2) in enumerate(regions):
                 region_img = frame[y1:y2, x1:x2]
                 
-                # Your original logic is here:
-                # If the region IS bright, you 'continue', doing nothing.
-                # If the region IS NOT bright, you show it.
+                # Keep dark regions visible and mask out bright regions.
                 if is_triggered(region_img):
                     continue
                 else:

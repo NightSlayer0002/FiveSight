@@ -11,7 +11,7 @@ def get_regions(frame):
     R3 = (half_h, h, 0, half_w)
     R4 = (half_h, h, half_w, w)
     
-    # Central square (R5) - here size is half of height & width
+    # Central region (R5), spanning half the height and width.
     ch = h // 2
     cw = w // 2
     y1 = h//4

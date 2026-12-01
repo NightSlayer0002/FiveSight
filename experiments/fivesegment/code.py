@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 
 # --- SETTINGS TO CHANGE ---
-# Just change the folder names here. Make sure they exist in your project.
+# Input/output folders, relative to the project root.
 INPUT_FOLDER_NAME = "output_dim"
 OUTPUT_FOLDER_NAME = "processed_movement"
 MINIMUM_MOVEMENT_AREA = 500  # Adjust this to change sensitivity (higher value = less sensitive)
@@ -13,7 +13,6 @@ MINIMUM_MOVEMENT_AREA = 500  # Adjust this to change sensitivity (higher value =
 def process_video_for_movement(video_path, output_path, min_area):
     """
     Processes a single video file to detect and highlight movement.
-    (This function remains the same)
     """
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
@@ -53,7 +52,7 @@ def process_video_for_movement(video_path, output_path, min_area):
 
         writer.write(frame)
 
-        # We can still show the video while it processes
+        # Preview the processed frame.
         cv2.imshow(f"Processing {video_path.name}", frame)
         if cv2.waitKey(1) & 0xFF == ord('q'):
             print("Processing stopped by user.")
@@ -65,11 +64,9 @@ def process_video_for_movement(video_path, output_path, min_area):
     print(f"✅ Finished processing. Saved to: {output_path}")
 
 # --- MAIN EXECUTION BLOCK ---
-# This part now uses the variables you set at the top.
 if __name__ == "__main__":
     video_extensions = ['.mp4', '.avi', '.mov', '.mkv']
     
-    # Path() creates a correct path regardless of whether you're on Windows, Mac, or Linux
     input_path = Path(INPUT_FOLDER_NAME)
     output_path = Path(OUTPUT_FOLDER_NAME)
 

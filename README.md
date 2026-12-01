@@ -1,13 +1,22 @@
 # FiveSight
 
-A student computer vision project for analysing motion in CCTV videos using
-OpenCV. It divides each frame into four quadrants and an overlapping centre
-region, then shows where motion crosses a threshold.
+A computer vision project I made to classify videos by lighting conditions
+and detect motion in CCTV footage using OpenCV.
 
-The main script uses MOG2 background subtraction and morphological opening.
-It supports CLAHE, image negation, or no enhancement, and saves an annotated
-video, motion-event timestamps, and a JSON summary with lighting information.
-The region scores and foreground mask make the trigger rule visible.
+I originally called it **LightClass** because it classifies videos as **bright**
+or **dim**. I also worked on motion detection and five-region monitoring, with
+foreground masks and contrast views to inspect what triggered each region.
+
+The project has two parts:
+
+- **Lighting classification:** measure brightness in detected moving regions
+  and sort copies of the videos into bright and dim folders.
+- **Motion analysis:** use MOG2 background subtraction and morphological opening
+  to monitor four quadrants and an overlapping centre region. Save an annotated
+  video, event timestamps, and a JSON summary with lighting information.
+
+I experimented with CLAHE and image negation for dark footage. The motion
+analyser also supports running without either preprocessing method.
 
 ## Example output
 
@@ -31,6 +40,27 @@ pip install -r requirements.txt
 
 ## Run
 
+### Classify videos by lighting
+
+Put the videos in `input_videos/`, then run from the project root:
+
+```bash
+python -m experiments.classify_videos
+```
+
+Bright videos are copied to `output_bright/` and dim videos to `output_dim/`.
+The classifier uses the average grayscale brightness of detected moving regions,
+with a default cutoff of 55 on the 0-255 scale. Videos with no detected regions
+are skipped. Input files stay in place.
+
+The frame-sampling version processes every 15th frame:
+
+```bash
+python -m experiments.classifyskipframe
+```
+
+### Analyse motion
+
 ```bash
 python analyze_video.py input_videos/video.mp4
 python analyze_video.py input_videos --technique clahe --show
@@ -40,6 +70,9 @@ Outputs go to `results/<video filename>/`: `annotated.mp4`, `events.csv`, and
 `summary.json`. Inputs are left in place. Running again replaces that video's
 previous results. `--show` opens the annotated video, foreground mask, and
 processed view; press **q** to stop the current video.
+
+This script reports a bright/dim label using whole-frame brightness in the JSON
+summary. Use the lighting classifier above for folder sorting.
 
 To try it without supplying footage:
 
@@ -58,22 +91,17 @@ Options:
 
 ## Notes
 
-The fifth region overlaps the quadrants, so one object can trigger several
-regions. Scores are foreground pixel fractions, not confidence probabilities.
-The event end timestamp is just after its last detected motion frame; short
-quiet gaps can be included within an event. Timestamps use frame index / FPS
-and assume constant frame rate. Annotated videos have no audio.
+R5 overlaps the quadrants, so the same movement can trigger several regions.
+The displayed percentage is the foreground area in a region. Event timestamps
+use frame index / FPS and assume constant frame rate. Annotated videos have no audio.
 
-This is a classical CV prototype with an adaptive statistical background model,
-not a trained object or action classifier. Explanations show the mask, region
-scores and threshold rule. It works best with a fixed camera; camera movement,
-lighting changes, shadows and noise can cause false triggers. Negation inverts
-intensities but does not recover detail missing from a dark video. Thresholds
-need tuning for the scene. No labelled accuracy benchmark is included.
+The motion analysis works best with a fixed camera. Camera movement, lighting
+changes, shadows and noise can cause false triggers, so thresholds need tuning
+for the footage. I haven't benchmarked detection accuracy on labelled CCTV data.
 
-`analyze_video.py` is the main entry point. Earlier scripts are in
-[`experiments/`](experiments/). Videos and generated results are excluded;
-the README includes two example images.
+The lighting classifiers, webcam tests, brightness masks and earlier motion
+scripts are in [`experiments/`](experiments/). `analyze_video.py` is the current
+motion analyser. Videos and generated results are excluded from the repository.
 
 ## Checks
 

@@ -7,27 +7,25 @@ from pathlib import Path
 INPUT_FOLDER_NAME = "output_dim"
 OUTPUT_FOLDER_NAME = "processed_explainable_ai"
 
-# --- XAI & Algorithm Settings ---
-# ADJUSTED THRESHOLD: Lowered for better sensitivity to distant objects.
-# Tune this value while watching the "Debug Movement Mask".
+# --- Motion monitoring settings ---
+# Foreground-pixel threshold for each region.
 INTENSITY_THRESHOLD = 1500
 
 FRAME_EXTRACTION_DURATION = 60 # How many frames the stimulus remains active.
 
-# NEW TECHNIQUE SELECTOR: Choose how to handle dark videos.
-# Options: "CLAHE" (enhances contrast) or "NEGATION" (inverts colors).
+# Preprocessing: "CLAHE" for local contrast or "NEGATION" for intensity inversion.
 DARK_VIDEO_TECHNIQUE = "NEGATION" 
 
-# NEW DEBUG TOOLS: You can now see the AI's "evidence" and its "enhanced vision".
+# Optional foreground-mask and processed-frame previews.
 SHOW_DEBUG_MASK = True
-SHOW_ENHANCED_CONTRAST_VIEW = True # Set to True to see the effect of the chosen technique.
-# --------------------------q
+SHOW_ENHANCED_CONTRAST_VIEW = True
+# --------------------------
 
 
 def get_five_regions(frame_shape):
     """
-    Initiates the five-fold rectangular pseudo monitor system.
-    FIXED: Added a 1-pixel margin to prevent visual boundary overlap.
+    Create four quadrants and an overlapping centre region.
+    A small margin separates the outer quadrant boxes.
     """
     h, w = frame_shape[:2]
     half_h, half_w = h // 2, w // 2
@@ -45,7 +43,7 @@ def get_five_regions(frame_shape):
 
 def process_video_explainable(video_path, output_path, regions):
     """
-    Main processing loop that implements the logic from Algorithm 1 with XAI principles.
+    Monitor regional foreground activity and display the trigger evidence.
     """
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
@@ -60,7 +58,7 @@ def process_video_explainable(video_path, output_path, regions):
     fourcc = cv2.VideoWriter_fourcc(*'mp4v')
     writer = cv2.VideoWriter(str(output_path), fourcc, fps, (frame_width, frame_height))
 
-    # IMPROVEMENT: Lower varThreshold makes the subtractor more sensitive to subtle changes in dark videos.
+    # MOG2 background model with a low foreground-matching threshold.
     subtractor = cv2.createBackgroundSubtractorMOG2(history=200, varThreshold=12, detectShadows=False)
     
     # Tool for enhancing contrast if CLAHE method is chosen
@@ -77,22 +75,22 @@ def process_video_explainable(video_path, output_path, regions):
 
         overlay = frame.copy()
 
-        # --- NEW: CHOOSE TECHNIQUE FOR DARK VIDEOS ---
+        # Apply the selected preprocessing method.
         if DARK_VIDEO_TECHNIQUE == "CLAHE":
             gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
             enhanced_gray = clahe.apply(gray)
             enhanced_frame = cv2.cvtColor(enhanced_gray, cv2.COLOR_GRAY2BGR)
         elif DARK_VIDEO_TECHNIQUE == "NEGATION":
-            # Apply image negation as requested.
+            # Invert pixel intensities.
             enhanced_frame = cv2.bitwise_not(frame)
         else:
-            # Default to the original frame if the setting is misspelled.
+            # Use the original frame for other settings.
             enhanced_frame = frame
 
-        # Feed the ENHANCED frame to the subtractor
+        # Estimate foreground from the processed frame.
         fg_mask = subtractor.apply(enhanced_frame)
         
-        # Clean the mask, with slightly less aggressive filtering for distant objects
+        # Remove small isolated foreground specks.
         kernel = np.ones((3,3), np.uint8)
         cleaned_mask = cv2.morphologyEx(fg_mask, cv2.MORPH_OPEN, kernel, iterations=1)
 
@@ -132,13 +130,12 @@ def process_video_explainable(video_path, output_path, regions):
                         (10, frame_height - 20), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 0, 255), 2)
 
         writer.write(final_frame)
-        cv2.imshow(f"Explainable AI Monitor - {video_path.name}", final_frame)
+        cv2.imshow(f"Five-region motion monitor - {video_path.name}", final_frame)
 
         if SHOW_DEBUG_MASK:
-            cv2.imshow("Debug Movement Mask (The AI's Evidence)", cleaned_mask)
+            cv2.imshow("Foreground mask", cleaned_mask)
         
         if SHOW_ENHANCED_CONTRAST_VIEW:
-            # The title of this window now reflects the chosen technique.
             cv2.imshow(f"Enhanced View ({DARK_VIDEO_TECHNIQUE})", enhanced_frame)
 
         if cv2.waitKey(1) & 0xFF == ord('q'):
@@ -149,7 +146,7 @@ def process_video_explainable(video_path, output_path, regions):
     cv2.destroyAllWindows()
     print(f"✅ Finished processing. Saved to: {output_path}")
 
-# --- MAIN EXECUTION BLOCK (Unchanged) ---
+# --- Batch processing ---
 if __name__ == "__main__":
     input_path = Path(INPUT_FOLDER_NAME)
     output_path = Path(OUTPUT_FOLDER_NAME)

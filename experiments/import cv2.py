@@ -2,7 +2,7 @@ import cv2
 import numpy as np
 
 # === Parameters ===
-# You can fine-tune these thresholds
+# Grayscale brightness thresholds (0-255).
 DARK_THRESHOLD = 40
 BRIGHT_THRESHOLD = 100
 
