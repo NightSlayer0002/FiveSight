@@ -9,6 +9,15 @@ It supports CLAHE, image negation, or no enhancement, and saves an annotated
 video, motion-event timestamps, and a JSON summary with lighting information.
 The region scores and foreground mask make the trigger rule visible.
 
+## Example output
+
+![FiveSight output showing motion in R1 and R5](docs/images/demo-output.png)
+
+Output from the generated demo. Red regions are above the motion threshold;
+the percentages show how much of each region is foreground.
+
+![Layout of the four quadrants and overlapping centre region](docs/images/five-regions.png)
+
 ## Setup
 
 Python 3.10 or newer.
@@ -63,7 +72,8 @@ intensities but does not recover detail missing from a dark video. Thresholds
 need tuning for the scene. No labelled accuracy benchmark is included.
 
 `analyze_video.py` is the main entry point. Earlier scripts are in
-[`experiments/`](experiments/). Videos and generated outputs are not included.
+[`experiments/`](experiments/). Videos and generated results are excluded;
+the README includes two example images.
 
 ## Checks
 
